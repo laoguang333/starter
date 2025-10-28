@@ -125,13 +125,15 @@ public partial class MainWindow : Window
 
     private void AcceptSelection()
     {
-        if (ViewModel?.SelectedResult is null)
+        if (ViewModel is null)
         {
             return;
         }
 
-        // TODO: 后续在此触发启动行为。
-        Hide();
+        if (ViewModel.TryLaunchSelected())
+        {
+            Hide();
+        }
     }
 
     private void FocusSearchBox()

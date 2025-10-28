@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Launcher.Configuration;
 using Launcher.Logging;
+using Launcher.Platform;
 using Launcher.Search;
 
 internal sealed class LauncherViewModel : INotifyPropertyChanged
@@ -17,15 +18,17 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
     private readonly SearchHub _searchHub;
     private readonly UserConfig _config;
     private readonly System.Windows.Threading.Dispatcher _dispatcher;
+    private readonly ResultLauncher _resultLauncher;
     private string _query = string.Empty;
     private CancellationTokenSource? _searchCts;
     private SearchEntry? _selectedResult;
 
-    public LauncherViewModel(SearchHub searchHub, UserConfig config, System.Windows.Threading.Dispatcher dispatcher)
+    public LauncherViewModel(SearchHub searchHub, UserConfig config, System.Windows.Threading.Dispatcher dispatcher, ResultLauncher resultLauncher)
     {
         _searchHub = searchHub;
         _config = config;
         _dispatcher = dispatcher;
+        _resultLauncher = resultLauncher;
         Results.CollectionChanged += OnResultsCollectionChanged;
     }
 
@@ -68,6 +71,22 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
     public bool IsQueryEmpty => string.IsNullOrWhiteSpace(_query);
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    public bool TryLaunchSelected()
+    {
+        if (SelectedResult is null)
+        {
+            return false;
+        }
+
+        var success = _resultLauncher.Launch(SelectedResult);
+        if (success)
+        {
+            AppLogger.Info($"LauncherViewModel: 启动 {SelectedResult.Title}");
+        }
+
+        return success;
+    }
 
     private async Task RefreshResultsAsync(string input)
     {

@@ -69,6 +69,7 @@ public partial class App : System.Windows.Application
         var commandRouter = new CommandRouter();
         var webCommands = CreateWebSearchCommands();
         RegisterCommands(commandRouter, webCommands);
+        var resultLauncher = new ResultLauncher(historyStore);
 
         var localIndexLoader = new LocalIndexLoader(_userConfig);
         var localIndexAdapter = new LocalIndexAdapter(localIndexLoader, _configManager);
@@ -98,7 +99,7 @@ public partial class App : System.Windows.Application
         _bootstrapper = new AppBootstrapper(_configManager, historyStore, searchHub, hotkeyService, trayService);
         await _bootstrapper.InitializeAsync(_userConfig).ConfigureAwait(true);
 
-        var viewModel = new LauncherViewModel(searchHub, _userConfig, Dispatcher);
+        var viewModel = new LauncherViewModel(searchHub, _userConfig, Dispatcher, resultLauncher);
         var window = new MainWindow
         {
             DataContext = viewModel,
