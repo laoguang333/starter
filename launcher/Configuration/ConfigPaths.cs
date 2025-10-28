@@ -20,8 +20,7 @@ internal sealed class ConfigPaths
 
     public static ConfigPaths CreateDefault()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var root = Path.Combine(appData, "Launcher");
-        return new ConfigPaths(root, "settings.json", "history.db");
+        var baseDirectory = AppContext.BaseDirectory;
+        return new ConfigPaths(baseDirectory, "settings.json", "history.db");
     }
 }
