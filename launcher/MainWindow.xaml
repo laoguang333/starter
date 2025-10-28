@@ -262,8 +262,7 @@
                     <ui:CommandPaletteControl x:Name="CommandPalette"
                                               Margin="0"
                                               HorizontalAlignment="Stretch"
-                                              VerticalAlignment="Stretch"
-                                              Visibility="Collapsed">
+                                              VerticalAlignment="Stretch">
                         <ui:CommandPaletteControl.Style>
                             <Style TargetType="ui:CommandPaletteControl">
                                 <Setter Property="Visibility" Value="Collapsed" />
