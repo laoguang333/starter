@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Launcher.History;
 
-public sealed class RankingService
+internal sealed class RankingService
 {
     private readonly HistoryStore _history;
 

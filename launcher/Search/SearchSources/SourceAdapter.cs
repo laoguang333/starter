@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Launcher.Search;
 
-public abstract class SourceAdapter
+internal abstract class SourceAdapter
 {
     public abstract string Name { get; }
 

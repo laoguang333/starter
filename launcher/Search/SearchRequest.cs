@@ -2,7 +2,7 @@ namespace Launcher.Search;
 
 using System.Threading;
 
-public sealed class SearchRequest
+internal sealed class SearchRequest
 {
     public SearchRequest(string query, CancellationToken cancellationToken)
     {

@@ -3,7 +3,7 @@ namespace Launcher.Configuration;
 using System;
 using System.Collections.Generic;
 
-public sealed class UserConfig
+internal sealed class UserConfig
 {
     public string Version { get; set; } = "1.0.0";
 
@@ -15,29 +15,27 @@ public sealed class UserConfig
 
     public StartupOptions Startup { get; set; } = new();
 
-    public sealed class WindowOptions
+    internal sealed class WindowOptions
     {
         public double Width { get; set; } = 600;
 
         public double Height { get; set; } = 360;
 
-        public bool RememberPosition { get; set; } = false;
+        public bool RememberPosition { get; set; }
 
         public double? Top { get; set; }
-            = null;
 
         public double? Left { get; set; }
-            = null;
     }
 
-    public sealed class HotkeyOptions
+    internal sealed class HotkeyOptions
     {
         public string Gesture { get; set; } = "Ctrl+L";
 
         public bool Enabled { get; set; } = true;
     }
 
-    public sealed class SearchOptions
+    internal sealed class SearchOptions
     {
         public int MaxResults { get; set; } = 50;
 
@@ -47,8 +45,8 @@ public sealed class UserConfig
             = Array.Empty<string>();
     }
 
-    public sealed class StartupOptions
+    internal sealed class StartupOptions
     {
-        public bool LaunchOnSystemStartup { get; set; } = false;
+        public bool LaunchOnSystemStartup { get; set; }
     }
 }

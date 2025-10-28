@@ -2,7 +2,7 @@ namespace Launcher.Platform;
 
 using System;
 
-public sealed class TrayService : IDisposable
+internal sealed class TrayService : IDisposable
 {
     private bool _initialized;
 
@@ -34,17 +34,17 @@ public sealed class TrayService : IDisposable
         // TODO: 释放托盘资源。
     }
 
-    public void RaiseShowRequested()
+    internal void OnShowRequested()
     {
         ShowRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    public void RaiseConfigureRequested()
+    internal void OnConfigureRequested()
     {
         ConfigureRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    public void RaiseExitRequested()
+    internal void OnExitRequested()
     {
         ExitRequested?.Invoke(this, EventArgs.Empty);
     }

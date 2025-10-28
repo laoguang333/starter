@@ -3,7 +3,7 @@ namespace Launcher.Configuration;
 using System;
 using System.IO;
 
-public sealed class ConfigPaths
+internal sealed class ConfigPaths
 {
     public ConfigPaths(string rootDirectory, string configFileName, string databaseFileName)
     {

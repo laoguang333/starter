@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Text.Json;
 
-public sealed class ConfigManager
+internal sealed class ConfigManager
 {
     private readonly ConfigPaths _paths;
     private readonly JsonSerializerOptions _serializerOptions;
@@ -20,7 +20,7 @@ public sealed class ConfigManager
         };
     }
 
-    public event EventHandler<UserConfig>? ConfigurationChanged;
+    public event EventHandler<ConfigChangedEventArgs>? ConfigurationChanged;
 
     public UserConfig Load()
     {
@@ -61,8 +61,18 @@ public sealed class ConfigManager
         Directory.CreateDirectory(_paths.RootDirectory);
         var json = JsonSerializer.Serialize(config, _serializerOptions);
         File.WriteAllText(_paths.ConfigFile, json);
-        ConfigurationChanged?.Invoke(this, config);
+        ConfigurationChanged?.Invoke(this, new ConfigChangedEventArgs(config));
     }
 
-    public UserConfig CreateDefaultConfig() => new();
+    public static UserConfig CreateDefaultConfig() => new();
+}
+
+internal sealed class ConfigChangedEventArgs : EventArgs
+{
+    public ConfigChangedEventArgs(UserConfig config)
+    {
+        Config = config;
+    }
+
+    public UserConfig Config { get; }
 }

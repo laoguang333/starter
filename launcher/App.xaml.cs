@@ -12,6 +12,14 @@ using Launcher.Ui;
 
 namespace Launcher;
 
+[System.Diagnostics.CodeAnalysis.SuppressMessage(
+    "Design",
+    "CA1515:Consider making type internal",
+    Justification = "WPF 启动器入口类型必须为 public 以供 XAML 生成代码引用。")]
+[System.Diagnostics.CodeAnalysis.SuppressMessage(
+    "Design",
+    "CA1001:Types that own disposable fields should be disposable",
+    Justification = "资源在 OnExit 中集中释放，生命周期与 WPF Application 一致。")]
 public partial class App : Application
 {
     private AppBootstrapper? _bootstrapper;
@@ -38,11 +46,18 @@ public partial class App : Application
         };
 
         var searchHub = new SearchHub(commandRouter, rankingService, sources);
-        _hotkeyService = new HotkeyService(_configManager);
-        _trayService = new TrayService();
+        var hotkeyService = new HotkeyService(_configManager);
+        hotkeyService.Activated += OnHotkeyActivated;
+        _hotkeyService = hotkeyService;
 
-        _bootstrapper = new AppBootstrapper(_configManager, historyStore, searchHub, _hotkeyService, _trayService);
-        await _bootstrapper.InitializeAsync(_userConfig);
+        var trayService = new TrayService();
+        trayService.ShowRequested += OnTrayShowRequested;
+        trayService.ConfigureRequested += OnTrayConfigureRequested;
+        trayService.ExitRequested += OnTrayExitRequested;
+        _trayService = trayService;
+
+        _bootstrapper = new AppBootstrapper(_configManager, historyStore, searchHub, hotkeyService, trayService);
+        await _bootstrapper.InitializeAsync(_userConfig).ConfigureAwait(true);
 
         var viewModel = new LauncherViewModel(searchHub, _userConfig);
         var window = new MainWindow
@@ -63,26 +78,11 @@ public partial class App : Application
 
         MainWindow = window;
         window.Show();
-
-        if (_hotkeyService is not null)
-        {
-            _hotkeyService.Activated += OnHotkeyActivated;
-        }
-
-        if (_trayService is not null)
-        {
-            _trayService.ShowRequested += OnTrayShowRequested;
-            _trayService.ConfigureRequested += OnTrayConfigureRequested;
-            _trayService.ExitRequested += OnTrayExitRequested;
-        }
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
-        if (_hotkeyService is not null)
-        {
-            _hotkeyService.Activated -= OnHotkeyActivated;
-        }
+        _hotkeyService?.Activated -= OnHotkeyActivated;
 
         if (_trayService is not null)
         {

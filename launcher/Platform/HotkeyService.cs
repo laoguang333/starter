@@ -3,7 +3,7 @@ namespace Launcher.Platform;
 using System;
 using Launcher.Configuration;
 
-public sealed class HotkeyService : IDisposable
+internal sealed class HotkeyService : IDisposable
 {
     private readonly ConfigManager _configManager;
 
@@ -50,8 +50,8 @@ public sealed class HotkeyService : IDisposable
         Unregister();
     }
 
-    private void OnConfigurationChanged(object? sender, UserConfig config)
+    private void OnConfigurationChanged(object? sender, ConfigChangedEventArgs args)
     {
-        Register(config);
+        Register(args.Config);
     }
 }

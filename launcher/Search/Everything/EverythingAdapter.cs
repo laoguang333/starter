@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Launcher.Search;
 using Launcher.Search.SearchSources;
 
-public sealed class EverythingAdapter : SourceAdapter
+internal sealed class EverythingAdapter : SourceAdapter
 {
     private readonly object _sync = new();
     private bool _initialized;

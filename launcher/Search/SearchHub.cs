@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Launcher.Search.SearchSources;
 
-public sealed class SearchHub
+internal sealed class SearchHub
 {
     private readonly CommandRouter _router;
     private readonly RankingService _ranking;

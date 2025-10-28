@@ -8,7 +8,7 @@ using Launcher.History;
 using Launcher.Platform;
 using Launcher.Search;
 
-public sealed class AppBootstrapper : IDisposable
+internal sealed class AppBootstrapper : IDisposable
 {
     private readonly ConfigManager _configManager;
     private readonly HistoryStore _historyStore;

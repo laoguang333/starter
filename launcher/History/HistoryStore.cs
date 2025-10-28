@@ -7,7 +7,7 @@ using System.IO;
 using Launcher.Configuration;
 using Launcher.Search;
 
-public sealed class HistoryStore
+internal sealed class HistoryStore
 {
     private readonly ConfigPaths _paths;
     private readonly ConcurrentDictionary<string, HistoryRecord> _records = new();
@@ -58,7 +58,7 @@ public sealed class HistoryStore
     }
 }
 
-public sealed class HistoryRecord
+internal sealed class HistoryRecord
 {
     public required string Id { get; set; }
 
@@ -67,7 +67,7 @@ public sealed class HistoryRecord
     public DateTime LastLaunchedAtUtc { get; set; }
 }
 
-public sealed class HistorySnapshot
+internal sealed class HistorySnapshot
 {
     public HistorySnapshot(IEnumerable<HistoryRecord> records)
     {

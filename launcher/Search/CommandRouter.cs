@@ -3,16 +3,13 @@ namespace Launcher.Search;
 using System;
 using System.Collections.Generic;
 
-public sealed class CommandRouter
+internal sealed class CommandRouter
 {
     private readonly Dictionary<string, CommandDescriptor> _commands = new(StringComparer.OrdinalIgnoreCase);
 
     public void Register(CommandDescriptor descriptor)
     {
-        if (descriptor is null)
-        {
-            throw new ArgumentNullException(nameof(descriptor));
-        }
+        ArgumentNullException.ThrowIfNull(descriptor);
 
         _commands[descriptor.Prefix] = descriptor;
     }
@@ -25,7 +22,7 @@ public sealed class CommandRouter
         }
 
         var trimmed = input.Trim();
-        var firstSegmentEnd = trimmed.IndexOf(' ');
+        var firstSegmentEnd = trimmed.IndexOf(' ', StringComparison.Ordinal);
         var prefix = firstSegmentEnd > 0 ? trimmed[..firstSegmentEnd] : trimmed;
         if (_commands.TryGetValue(prefix, out var descriptor))
         {
@@ -40,7 +37,13 @@ public sealed class CommandRouter
     }
 }
 
-public sealed class CommandDescriptor
+[
+    System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Performance",
+        "CA1812:Avoid uninstantiated internal classes",
+        Justification = "命令注册将在服务装配阶段完成。")
+]
+internal sealed class CommandDescriptor
 {
     public required string Prefix { get; init; }
 
@@ -51,7 +54,7 @@ public sealed class CommandDescriptor
     public string? TargetSource { get; init; }
 }
 
-public sealed class CommandRoute
+internal sealed class CommandRoute
 {
     public CommandRoute(string rawInput, string? commandPrefix, string payload)
     {

@@ -10,7 +10,7 @@ using System.Windows;
 using Launcher.Configuration;
 using Launcher.Search;
 
-public sealed class LauncherViewModel : INotifyPropertyChanged
+internal sealed class LauncherViewModel : INotifyPropertyChanged
 {
     private readonly SearchHub _searchHub;
     private readonly UserConfig _config;
@@ -45,18 +45,34 @@ public sealed class LauncherViewModel : INotifyPropertyChanged
 
     private async Task RefreshResultsAsync(string input)
     {
-        _searchCts?.Cancel();
+        var previous = Interlocked.Exchange(ref _searchCts, null);
+        if (previous is not null)
+        {
+            try
+            {
+                await previous.CancelAsync().ConfigureAwait(false);
+            }
+            catch (ObjectDisposedException)
+            {
+                // 旧令牌源已被释放，忽略即可。
+            }
+            finally
+            {
+                previous.Dispose();
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            Application.Current?.Dispatcher.Invoke(() => Results.Clear());
+            return;
+        }
+
         var cts = new CancellationTokenSource();
         _searchCts = cts;
 
         try
         {
-            if (string.IsNullOrWhiteSpace(input))
-            {
-                Application.Current?.Dispatcher.Invoke(() => Results.Clear());
-                return;
-            }
-
             var results = await _searchHub.QueryAsync(input, _config.Search.MaxResults, cts.Token).ConfigureAwait(false);
             var dispatcher = Application.Current?.Dispatcher;
             if (dispatcher is null)
