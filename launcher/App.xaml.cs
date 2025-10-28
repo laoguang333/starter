@@ -37,6 +37,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        ConsoleHost.TryAttachToParentConsole();
         AttachTerminationHandlers();
 
         var configPaths = ConfigPaths.CreateDefault();
