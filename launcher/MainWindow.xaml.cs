@@ -52,6 +52,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (ViewModel.CurrentViewMode != LauncherViewMode.Normal)
+        {
+            e.Handled = true;
+            return;
+        }
+
         switch (e.Key)
         {
             case Key.Down:
@@ -73,6 +79,13 @@ public partial class MainWindow : Window
 
     private void OnSearchBoxKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Shift)
+        {
+            ViewModel?.EnterCommandMode();
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Enter)
         {
             AcceptSelection();
@@ -88,6 +101,11 @@ public partial class MainWindow : Window
     private void OnResultsListPreviewMouseUp(object sender, MouseButtonEventArgs e)
     {
         if (ViewModel is null)
+        {
+            return;
+        }
+
+        if (ViewModel.CurrentViewMode != LauncherViewMode.Normal)
         {
             return;
         }
@@ -108,6 +126,11 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (ViewModel.CurrentViewMode != LauncherViewMode.Normal)
+        {
+            return;
+        }
+
         if (ItemsControl.ContainerFromElement(ResultsList, e.OriginalSource as DependencyObject) is ListBoxItem item
             && item.DataContext is SearchEntry entry)
         {
@@ -116,9 +139,49 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnResultsListPreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (ViewModel is null)
+        {
+            return;
+        }
+
+        if (ItemsControl.ContainerFromElement(ResultsList, e.OriginalSource as DependencyObject) is ListBoxItem item
+            && item.DataContext is SearchEntry entry)
+        {
+            ViewModel.SelectedResult = entry;
+            ViewModel.EnterCommandMode();
+            e.Handled = true;
+        }
+    }
+
+    private void OnResultsListKeyDown(object sender, KeyEventArgs e)
+    {
+        if (ViewModel is null)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Shift)
+        {
+            ViewModel.EnterCommandMode();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && ViewModel.CurrentViewMode == LauncherViewMode.CommandPalette)
+        {
+            ViewModel.ExitCommandMode();
+            e.Handled = true;
+        }
+    }
+
     private void ScrollSelectionIntoView()
     {
         if (ViewModel?.SelectedResult is null)
+        {
+            return;
+        }
+
+        if (ViewModel.CurrentViewMode != LauncherViewMode.Normal)
         {
             return;
         }
@@ -139,6 +202,7 @@ public partial class MainWindow : Window
 
         if (ViewModel.TryLaunchSelected())
         {
+            ViewModel.ClearDetailPanel();
             Hide();
         }
     }
@@ -147,6 +211,12 @@ public partial class MainWindow : Window
     {
         if (ViewModel is null || item is null)
         {
+            return;
+        }
+
+        if (ViewModel.CurrentViewMode != LauncherViewMode.Normal)
+        {
+            ViewModel.ClearDetailPanel();
             return;
         }
 
@@ -219,6 +289,21 @@ public partial class MainWindow : Window
 
     private void OnDeactivated(object? sender, EventArgs e)
     {
+        ViewModel?.ClearDetailPanel();
         Hide();
+    }
+
+    private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (ViewModel is null)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Escape && ViewModel.CurrentViewMode == LauncherViewMode.CommandPalette)
+        {
+            ViewModel.ExitCommandMode();
+            e.Handled = true;
+        }
     }
 }

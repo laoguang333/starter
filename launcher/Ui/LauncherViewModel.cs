@@ -4,10 +4,12 @@ using System;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using Launcher.Configuration;
 using Launcher.Logging;
 using Launcher.Platform;
@@ -19,36 +21,33 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
     private readonly UserConfig _config;
     private readonly System.Windows.Threading.Dispatcher _dispatcher;
     private readonly ResultLauncher _resultLauncher;
-    private readonly ResultCommandService _commandService;
     private string _query = string.Empty;
     private CancellationTokenSource? _searchCts;
     private SearchEntry? _selectedResult;
     private bool _isDetailPanelVisible;
-    private LauncherViewMode _viewMode = LauncherViewMode.Normal;
-    private string _commandTargetName = string.Empty;
-    private string _commandTargetPath = string.Empty;
     private string _detailTitle = string.Empty;
     private string _detailSubtitle = string.Empty;
     private string _detailDescription = string.Empty;
+    private LauncherViewMode _currentViewMode = LauncherViewMode.Normal;
+    private string _commandTargetName = string.Empty;
+    private string _commandTargetPath = string.Empty;
 
     public LauncherViewModel(
         SearchHub searchHub,
         UserConfig config,
         System.Windows.Threading.Dispatcher dispatcher,
-        ResultLauncher resultLauncher,
-        ResultCommandService commandService)
+        ResultLauncher resultLauncher)
     {
         _searchHub = searchHub;
         _config = config;
         _dispatcher = dispatcher;
         _resultLauncher = resultLauncher;
-        _commandService = commandService;
-        CommandOptions = new ObservableCollection<CommandOption>();
         Results.CollectionChanged += OnResultsCollectionChanged;
     }
 
     public ObservableCollection<SearchEntry> Results { get; } = new();
-    public ObservableCollection<CommandOption> CommandOptions { get; private set; }
+
+    public ObservableCollection<CommandOption> CommandOptions { get; } = new();
 
     public string Query
     {
@@ -63,6 +62,7 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
             _query = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsQueryEmpty));
+            ExitCommandMode();
             _ = RefreshResultsAsync(value);
         }
     }
@@ -81,10 +81,7 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
             OnPropertyChanged();
             if (value is null)
             {
-                IsDetailPanelVisible = false;
-                SelectedDetailTitle = string.Empty;
-                SelectedDetailSubtitle = string.Empty;
-                SelectedDetailDescription = string.Empty;
+                ClearDetailPanel();
                 CommandTargetName = string.Empty;
                 CommandTargetPath = string.Empty;
             }
@@ -155,11 +152,61 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
         }
     }
 
+    public LauncherViewMode CurrentViewMode
+    {
+        get => _currentViewMode;
+        set
+        {
+            if (_currentViewMode == value)
+            {
+                return;
+            }
+
+            _currentViewMode = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string CommandTargetName
+    {
+        get => _commandTargetName;
+        private set
+        {
+            if (_commandTargetName == value)
+            {
+                return;
+            }
+
+            _commandTargetName = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string CommandTargetPath
+    {
+        get => _commandTargetPath;
+        private set
+        {
+            if (_commandTargetPath == value)
+            {
+                return;
+            }
+
+            _commandTargetPath = value;
+            OnPropertyChanged();
+        }
+    }
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public bool TryLaunchSelected()
     {
         if (SelectedResult is null)
+        {
+            return false;
+        }
+
+        if (CurrentViewMode != LauncherViewMode.Normal)
         {
             return false;
         }
@@ -173,6 +220,65 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
         return success;
     }
 
+    public void EnterCommandMode()
+    {
+        if (SelectedResult is null)
+        {
+            return;
+        }
+
+        var entry = SelectedResult;
+        CommandOptions.Clear();
+
+        var path = entry.LaunchArgument ?? entry.Description ?? entry.Id;
+        CommandTargetPath = path;
+        CommandTargetName = string.IsNullOrWhiteSpace(entry.Title)
+            ? entry.Id
+            : entry.Title;
+
+        CommandOptions.Add(CommandOption.Create("打开", () =>
+        {
+            if (!_resultLauncher.Launch(entry))
+            {
+                ResultCommandService.Open(path);
+            }
+        }));
+
+        if (IsFileSystemPath(path))
+        {
+            CommandOptions.Add(CommandOption.Create("打开文件所在的文件夹", () => ResultCommandService.OpenContainingFolder(path)));
+            CommandOptions.Add(CommandOption.Create("打开方式", () => ResultCommandService.OpenWith(path)));
+        }
+
+        CommandOptions.Add(CommandOption.Create("复制", () => ResultCommandService.Copy(path)));
+        CommandOptions.Add(CommandOption.Create("复制路径", () => ResultCommandService.CopyPath(path)));
+
+        IsDetailPanelVisible = false;
+        CurrentViewMode = LauncherViewMode.CommandPalette;
+    }
+
+    public void ExitCommandMode()
+    {
+        if (CurrentViewMode == LauncherViewMode.CommandPalette)
+        {
+            CurrentViewMode = LauncherViewMode.Normal;
+        }
+    }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "保持 ViewModel 实例 API 一致性")]
+    public void ExecuteCommand(CommandOption option)
+    {
+        option?.Command.Execute(null);
+    }
+
+    public void ClearDetailPanel()
+    {
+        IsDetailPanelVisible = false;
+        SelectedDetailTitle = string.Empty;
+        SelectedDetailSubtitle = string.Empty;
+        SelectedDetailDescription = string.Empty;
+    }
+
     private async Task RefreshResultsAsync(string input)
     {
         var previous = Interlocked.Exchange(ref _searchCts, null);
@@ -184,7 +290,6 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
             }
             catch (ObjectDisposedException)
             {
-                // 旧令牌源已被释放，忽略即可。
             }
             finally
             {
@@ -198,8 +303,8 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
             {
                 Results.Clear();
                 SelectedResult = null;
+                ClearDetailPanel();
             });
-            AppLogger.Info("LauncherViewModel: 空查询，清空结果");
             return;
         }
 
@@ -208,7 +313,6 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
 
         try
         {
-            AppLogger.Info($"LauncherViewModel: 执行查询 '{input}'");
             var results = await _searchHub.QueryAsync(input, _config.Search.MaxResults, cts.Token).ConfigureAwait(false);
             await _dispatcher.InvokeAsync(() =>
             {
@@ -217,13 +321,14 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
                 {
                     Results.Add(entry);
                 }
+
                 SelectedResult = Results.FirstOrDefault();
+                ClearDetailPanel();
+                ExitCommandMode();
             });
-            AppLogger.Info($"LauncherViewModel: 查询 '{input}' 返回 {Results.Count} 条");
         }
         catch (OperationCanceledException)
         {
-            AppLogger.Info($"LauncherViewModel: 查询 '{input}' 被取消");
         }
         finally
         {
@@ -238,6 +343,11 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
 
     public void SelectNextResult()
     {
+        if (CurrentViewMode != LauncherViewMode.Normal)
+        {
+            return;
+        }
+
         if (Results.Count == 0)
         {
             SelectedResult = null;
@@ -245,18 +355,18 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
         }
 
         var currentIndex = SelectedResult is null ? -1 : Results.IndexOf(SelectedResult);
-        if (currentIndex < Results.Count - 1)
-        {
-            SelectedResult = Results[currentIndex + 1];
-        }
-        else
-        {
-            SelectedResult = Results.Last();
-        }
+        SelectedResult = currentIndex < Results.Count - 1
+            ? Results[currentIndex + 1]
+            : Results.Last();
     }
 
     public void SelectPreviousResult()
     {
+        if (CurrentViewMode != LauncherViewMode.Normal)
+        {
+            return;
+        }
+
         if (Results.Count == 0)
         {
             SelectedResult = null;
@@ -264,14 +374,9 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
         }
 
         var currentIndex = SelectedResult is null ? Results.Count : Results.IndexOf(SelectedResult);
-        if (currentIndex > 0)
-        {
-            SelectedResult = Results[currentIndex - 1];
-        }
-        else
-        {
-            SelectedResult = Results.First();
-        }
+        SelectedResult = currentIndex > 0
+            ? Results[currentIndex - 1]
+            : Results.First();
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
@@ -282,5 +387,20 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
     private void OnResultsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         OnPropertyChanged(nameof(HasResults));
+    }
+
+    private static bool IsFileSystemPath(string? candidate)
+    {
+        if (string.IsNullOrWhiteSpace(candidate))
+        {
+            return false;
+        }
+
+        if (Uri.TryCreate(candidate, UriKind.Absolute, out var uri))
+        {
+            return uri.IsFile;
+        }
+
+        return Path.IsPathRooted(candidate);
     }
 }
