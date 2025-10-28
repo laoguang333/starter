@@ -2,7 +2,9 @@ namespace Launcher.Ui;
 
 using System;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,11 +18,13 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
     private readonly UserConfig _config;
     private string _query = string.Empty;
     private CancellationTokenSource? _searchCts;
+    private SearchEntry? _selectedResult;
 
     public LauncherViewModel(SearchHub searchHub, UserConfig config)
     {
         _searchHub = searchHub;
         _config = config;
+        Results.CollectionChanged += OnResultsCollectionChanged;
     }
 
     public ObservableCollection<SearchEntry> Results { get; } = new();
@@ -37,9 +41,29 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
 
             _query = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(IsQueryEmpty));
             _ = RefreshResultsAsync(value);
         }
     }
+
+    public SearchEntry? SelectedResult
+    {
+        get => _selectedResult;
+        set
+        {
+            if (ReferenceEquals(_selectedResult, value))
+            {
+                return;
+            }
+
+            _selectedResult = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool HasResults => Results.Count > 0;
+
+    public bool IsQueryEmpty => string.IsNullOrWhiteSpace(_query);
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -64,7 +88,12 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
 
         if (string.IsNullOrWhiteSpace(input))
         {
-            Application.Current?.Dispatcher.Invoke(() => Results.Clear());
+            var dispatcher = Application.Current?.Dispatcher;
+            dispatcher?.Invoke(() =>
+            {
+                Results.Clear();
+                SelectedResult = null;
+            });
             return;
         }
 
@@ -87,6 +116,7 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
                 {
                     Results.Add(entry);
                 }
+                SelectedResult = Results.FirstOrDefault();
             });
         }
         catch (OperationCanceledException)
@@ -104,8 +134,51 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
         }
     }
 
+    public void SelectNextResult()
+    {
+        if (Results.Count == 0)
+        {
+            SelectedResult = null;
+            return;
+        }
+
+        var currentIndex = SelectedResult is null ? -1 : Results.IndexOf(SelectedResult);
+        if (currentIndex < Results.Count - 1)
+        {
+            SelectedResult = Results[currentIndex + 1];
+        }
+        else
+        {
+            SelectedResult = Results.Last();
+        }
+    }
+
+    public void SelectPreviousResult()
+    {
+        if (Results.Count == 0)
+        {
+            SelectedResult = null;
+            return;
+        }
+
+        var currentIndex = SelectedResult is null ? Results.Count : Results.IndexOf(SelectedResult);
+        if (currentIndex > 0)
+        {
+            SelectedResult = Results[currentIndex - 1];
+        }
+        else
+        {
+            SelectedResult = Results.First();
+        }
+    }
+
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+
+    private void OnResultsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(HasResults));
     }
 }

@@ -8,18 +8,19 @@
 ## 架构概览
 
 - 启动流程：`App` 在 `OnStartup` 中同步加载 `ConfigManager`，生成 `UserConfig`，再按顺序装配 `HistoryStore`、`SearchHub`、`HotkeyService`、`TrayService`，最后交给 `AppBootstrapper` 完成同步初始化。
-- 核心服务：`ConfigManager` 负责 JSON 配置读写，`HistoryStore` 负责历史记录持久化占位实现，`SearchHub` 聚合各 `SourceAdapter`（首期接入 `EverythingAdapter`），`RankingService` 基于历史权重进行排序，`CommandRouter` 预留命令前缀扩展位。
+- 核心服务：`ConfigManager` 负责 JSON 配置读写，`HistoryStore` 负责历史记录持久化占位实现，`SearchHub` 聚合多个 `SourceAdapter`（现已包含 `LocalIndexAdapter` 与 `EverythingAdapter`），`RankingService` 基于历史权重进行排序，`CommandRouter` 预留命令前缀扩展位。
 - 平台集成：`HotkeyService` 封装全局热键注册（后续补 Win32 调用），`TrayService` 驻留托盘并暴露菜单事件，`AutoLaunchHelper` 预留开机自启开关。
-- 界面层：`LauncherViewModel` 控制查询、结果列表与 UI 交互，`MainWindow` 提供输入框和结果列表样式，窗口失焦自动隐藏。
+- 界面层：`LauncherViewModel` 控制查询、结果列表与 UI 交互，支持键盘上下移动选中项；`MainWindow` 为无边框置顶窗口，包含圆角搜索框、动态结果列表及空态提示，失焦自动隐藏。
 
 ## 主要代码骨架
 
 - `Bootstrap/AppBootstrapper`：负责调用 `HistoryStore.Initialize`、`TrayService.Initialize`、`HotkeyService.Register` 与 `SearchHub.InitializeAsync`。
 - `Configuration/*`：`ConfigPaths` 统一定义配置和数据库路径，`ConfigManager` 负责 JSON 序列化与默认配置生成，`UserConfig` 描述窗口、热键、搜索与启动选项。
 - `History/HistoryStore`：当前使用内存字典占位，后续替换为 SQLite；提供 `RecordLaunch` 与 `CaptureSnapshot`。
-- `Search/*`：`SearchEntry`、`SearchRequest`、`RankingService`、`CommandRouter`、`SearchHub`、`EverythingAdapter` 构成搜索管线，预留后续接入多数据源和命令路由。
+- `Search/*`：`SearchEntry`、`SearchRequest`、`RankingService`、`CommandRouter`、`SearchHub` 以及 `Search/Local` 下的本地索引实现与 `Search/Everything` 占位，实现可扩展的搜索数据源聚合。
+- `Search/Local`：`LocalIndexLoader` 在启动阶段同步缓存桌面/公共桌面/开始菜单目录（支持 JSON 配置覆写），`LocalIndexAdapter` 基于缓存执行多维度匹配并输出本地结果。
 - `Platform/*`：`HotkeyService`（监控配置更新并重注册）、`TrayService`、`AutoLaunchHelper` 初步搭建平台能力。
-- `Ui/LauncherViewModel`：异步触发 `SearchHub` 查询并更新 `Results` 集合，`MainWindow` 绑定界面元素。
+- `Ui/LauncherViewModel`：异步触发 `SearchHub` 查询并更新 `Results` 集合，维护 `SelectedResult`、`HasResults` 与输入态标记，配合 UI 完成上下导航与空态展示。
 
 ## 后续待办
 

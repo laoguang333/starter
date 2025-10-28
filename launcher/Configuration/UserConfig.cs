@@ -39,7 +39,7 @@ internal sealed class UserConfig
     {
         public int MaxResults { get; set; } = 50;
 
-        public IReadOnlyList<string> Sources { get; set; } = new List<string> { "Everything" };
+        public IReadOnlyList<string> Sources { get; set; } = new List<string> { "Local", "Everything" };
 
         public IReadOnlyList<string> IndexDirectories { get; set; }
             = Array.Empty<string>();

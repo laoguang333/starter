@@ -7,6 +7,7 @@ using Launcher.History;
 using Launcher.Platform;
 using Launcher.Search;
 using Launcher.Search.Everything;
+using Launcher.Search.Local;
 using Launcher.Search.SearchSources;
 using Launcher.Ui;
 
@@ -27,6 +28,7 @@ public partial class App : Application
     private UserConfig? _userConfig;
     private HotkeyService? _hotkeyService;
     private TrayService? _trayService;
+    private LocalIndexAdapter? _localIndexAdapter;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -39,13 +41,31 @@ public partial class App : Application
         var rankingService = new RankingService(historyStore);
         var commandRouter = new CommandRouter();
 
-        // 默认注册 Everything 作为首个搜索源。
-        var sources = new List<SourceAdapter>
+        var localIndexLoader = new LocalIndexLoader(_userConfig);
+        var localIndexAdapter = new LocalIndexAdapter(localIndexLoader, _configManager);
+        _localIndexAdapter = localIndexAdapter;
+
+        var availableSources = new Dictionary<string, SourceAdapter>(StringComparer.OrdinalIgnoreCase)
         {
-            new EverythingAdapter(),
+            ["Local"] = localIndexAdapter,
+            ["Everything"] = new EverythingAdapter(),
         };
 
-        var searchHub = new SearchHub(commandRouter, rankingService, sources);
+        var activeSources = new List<SourceAdapter>();
+        foreach (var sourceName in _userConfig.Search.Sources)
+        {
+            if (availableSources.TryGetValue(sourceName, out var adapter) && !activeSources.Contains(adapter))
+            {
+                activeSources.Add(adapter);
+            }
+        }
+
+        if (activeSources.Count == 0)
+        {
+            activeSources.Add(localIndexAdapter);
+        }
+
+        var searchHub = new SearchHub(commandRouter, rankingService, activeSources);
         var hotkeyService = new HotkeyService(_configManager);
         hotkeyService.Activated += OnHotkeyActivated;
         _hotkeyService = hotkeyService;
@@ -90,6 +110,8 @@ public partial class App : Application
             _trayService.ConfigureRequested -= OnTrayConfigureRequested;
             _trayService.ExitRequested -= OnTrayExitRequested;
         }
+
+        _localIndexAdapter?.Dispose();
 
         if (_configManager is not null && _userConfig is not null && MainWindow is Window window)
         {
