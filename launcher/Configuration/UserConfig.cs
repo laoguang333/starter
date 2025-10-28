@@ -30,7 +30,7 @@ internal sealed class UserConfig
 
     internal sealed class HotkeyOptions
     {
-        public string Gesture { get; set; } = "Ctrl+L";
+        public string Gesture { get; set; } = "Alt+Space";
 
         public bool Enabled { get; set; } = true;
     }

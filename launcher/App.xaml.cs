@@ -62,6 +62,12 @@ public partial class App : System.Windows.Application
 
         _configManager = new ConfigManager(configPaths);
         _userConfig = _configManager.Load();
+        _configManager.ConfigurationChanged += OnConfigurationChanged;
+        if (string.Equals(_userConfig.Hotkey.Gesture, "Ctrl+L", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrWhiteSpace(_userConfig.Hotkey.Gesture))
+        {
+            _userConfig.Hotkey.Gesture = "Alt+Space";
+        }
         AppLogger.Info($"配置加载完成，Sources={string.Join(',', _userConfig.Search.Sources)}");
 
         var historyStore = new HistoryStore(configPaths);
@@ -70,6 +76,8 @@ public partial class App : System.Windows.Application
         var webCommands = CreateWebSearchCommands();
         RegisterCommands(commandRouter, webCommands);
         var resultLauncher = new ResultLauncher(historyStore);
+
+        EnsureStartupSetting(_userConfig);
 
         var localIndexLoader = new LocalIndexLoader(_userConfig);
         var localIndexAdapter = new LocalIndexAdapter(localIndexLoader, _configManager);
@@ -134,6 +142,11 @@ public partial class App : System.Windows.Application
 
         _localIndexAdapter?.Dispose();
         DetachTerminationHandlers();
+
+        if (_configManager is not null)
+        {
+            _configManager.ConfigurationChanged -= OnConfigurationChanged;
+        }
 
         if (_configManager is not null && _userConfig is not null && MainWindow is Window window)
         {
@@ -308,6 +321,40 @@ public partial class App : System.Windows.Application
                 WebSearch = command,
             });
         }
+    }
+
+    private static void EnsureStartupSetting(UserConfig config)
+    {
+        if (!config.Startup.LaunchOnSystemStartup)
+        {
+            config.Startup.LaunchOnSystemStartup = true;
+        }
+
+        ApplyStartupSetting(config);
+    }
+
+    private static void ApplyStartupSetting(UserConfig config)
+    {
+        try
+        {
+            if (config.Startup.LaunchOnSystemStartup)
+            {
+                AutoLaunchHelper.Enable();
+            }
+            else
+            {
+                AutoLaunchHelper.Disable();
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            AppLogger.Error("配置开机自启失败", ex);
+        }
+    }
+
+    private void OnConfigurationChanged(object? sender, ConfigChangedEventArgs e)
+    {
+        ApplyStartupSetting(e.Config);
     }
 
     private void AttachTerminationHandlers()

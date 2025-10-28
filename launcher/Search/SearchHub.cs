@@ -34,10 +34,16 @@ internal sealed class SearchHub
         var route = _router.Route(input);
         AppLogger.Info($"SearchHub: Route='{route.CommandPrefix ?? "*"}' Query='{route.Payload}'");
         var safeMaxResults = Math.Max(1, maxResults);
-        var request = new SearchRequest(route.Payload, cancellationToken)
+        var searchText = route.Command is not null
+            ? (string.IsNullOrWhiteSpace(route.Payload) ? route.RawInput : route.Payload)
+            : route.RawInput;
+
+        var request = new SearchRequest(searchText, cancellationToken)
         {
             CommandPrefix = route.CommandPrefix,
             MaxResults = safeMaxResults,
+            RawInput = route.RawInput,
+            CommandPayload = route.Command is not null ? route.Payload : null,
         };
 
         var aggregated = new List<SearchEntry>();

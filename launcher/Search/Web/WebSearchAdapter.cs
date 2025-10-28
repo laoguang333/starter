@@ -22,13 +22,18 @@ internal sealed class WebSearchAdapter : SourceAdapter
     public override Task<IReadOnlyList<SearchEntry>> SearchAsync(SearchRequest request)
     {
         if (request.CommandPrefix is null
-            || string.IsNullOrWhiteSpace(request.Query)
             || !_commands.TryGetValue(request.CommandPrefix, out var command))
         {
             return Task.FromResult<IReadOnlyList<SearchEntry>>(Array.Empty<SearchEntry>());
         }
 
-        var query = request.Query.Trim();
+        var payload = request.CommandPayload;
+        if (string.IsNullOrWhiteSpace(payload))
+        {
+            return Task.FromResult<IReadOnlyList<SearchEntry>>(Array.Empty<SearchEntry>());
+        }
+
+        var query = payload.Trim();
         if (query.Length == 0)
         {
             return Task.FromResult<IReadOnlyList<SearchEntry>>(Array.Empty<SearchEntry>());

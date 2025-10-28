@@ -17,4 +17,8 @@ internal sealed class SearchRequest
     public string? CommandPrefix { get; init; }
 
     public int MaxResults { get; init; }
+
+    public string RawInput { get; init; } = string.Empty;
+
+    public string? CommandPayload { get; init; }
 }
