@@ -4,6 +4,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Launcher.Search;
 using Launcher.Ui;
+using KeyEventArgs = System.Windows.Input.KeyEventArgs;
+using MouseEventArgs = System.Windows.Input.MouseEventArgs;
 
 namespace Launcher;
 

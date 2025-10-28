@@ -25,7 +25,7 @@ namespace Launcher;
     "Design",
     "CA1001:Types that own disposable fields should be disposable",
     Justification = "资源在 OnExit 中集中释放，生命周期与 WPF Application 一致。")]
-public partial class App : Application
+public partial class App : System.Windows.Application
 {
     private AppBootstrapper? _bootstrapper;
     private ConfigManager? _configManager;
