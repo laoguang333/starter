@@ -21,6 +21,7 @@
 - `Search/Local`：`LocalIndexLoader` 在启动阶段同步缓存桌面/公共桌面/开始菜单目录（支持 JSON 配置覆写），`LocalIndexAdapter` 基于缓存执行多维度匹配并输出本地结果。
 - `Platform/*`：`HotkeyService`（监控配置更新并重注册）、`TrayService`、`AutoLaunchHelper` 初步搭建平台能力。
 - `Ui/LauncherViewModel`：异步触发 `SearchHub` 查询并更新 `Results` 集合，维护 `SelectedResult`、`HasResults` 与输入态标记，配合 UI 完成上下导航与空态展示。
+- `launcher-cli`：提供命令行入口（search/reindex）验证搜索与索引逻辑，方便在无 UI 场景调试。
 
 ## 后续待办
 

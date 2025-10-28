@@ -8,10 +8,6 @@ using System.Threading.Tasks;
 using Launcher.Configuration;
 using Launcher.Search.SearchSources;
 
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Microsoft.Usage",
-    "CA2213:Disposable fields should be disposed",
-    Justification = "后台索引刷新可能仍在等待，关闭应用时让 CLR 接管资源，避免干扰刷新逻辑。")]
 internal sealed class LocalIndexAdapter : SourceAdapter, IDisposable
 {
     private readonly LocalIndexLoader _loader;
@@ -180,5 +176,6 @@ internal sealed class LocalIndexAdapter : SourceAdapter, IDisposable
     public void Dispose()
     {
         _configManager.ConfigurationChanged -= OnConfigurationChanged;
+        _reloadLock.Dispose();
     }
 }

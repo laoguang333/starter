@@ -1,5 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Loader;
 using System.Windows;
 using Launcher.Bootstrap;
 using Launcher.Configuration;
@@ -29,14 +31,18 @@ public partial class App : Application
     private HotkeyService? _hotkeyService;
     private TrayService? _trayService;
     private LocalIndexAdapter? _localIndexAdapter;
+    private bool _terminationHandlersAttached;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
+        AttachTerminationHandlers();
+
         var configPaths = ConfigPaths.CreateDefault();
         _configManager = new ConfigManager(configPaths);
         _userConfig = _configManager.Load();
+
         var historyStore = new HistoryStore(configPaths);
         var rankingService = new RankingService(historyStore);
         var commandRouter = new CommandRouter();
@@ -51,21 +57,9 @@ public partial class App : Application
             ["Everything"] = new EverythingAdapter(),
         };
 
-        var activeSources = new List<SourceAdapter>();
-        foreach (var sourceName in _userConfig.Search.Sources)
-        {
-            if (availableSources.TryGetValue(sourceName, out var adapter) && !activeSources.Contains(adapter))
-            {
-                activeSources.Add(adapter);
-            }
-        }
-
-        if (activeSources.Count == 0)
-        {
-            activeSources.Add(localIndexAdapter);
-        }
-
+        var activeSources = ResolveActiveSources(_userConfig, availableSources);
         var searchHub = new SearchHub(commandRouter, rankingService, activeSources);
+
         var hotkeyService = new HotkeyService(_configManager);
         hotkeyService.Activated += OnHotkeyActivated;
         _hotkeyService = hotkeyService;
@@ -112,6 +106,7 @@ public partial class App : Application
         }
 
         _localIndexAdapter?.Dispose();
+        DetachTerminationHandlers();
 
         if (_configManager is not null && _userConfig is not null && MainWindow is Window window)
         {
@@ -172,5 +167,104 @@ public partial class App : Application
         window.Topmost = false;
         window.Focus();
     }
-}
 
+    private static List<SourceAdapter> ResolveActiveSources(UserConfig config, Dictionary<string, SourceAdapter> available)
+    {
+        var configured = config.Search.Sources?.ToList() ?? new List<string>();
+        if (!configured.Contains("Local", StringComparer.OrdinalIgnoreCase))
+        {
+            configured.Insert(0, "Local");
+            config.Search.Sources = configured;
+        }
+
+        var active = new List<SourceAdapter>();
+        foreach (var sourceName in configured)
+        {
+            if (available.TryGetValue(sourceName, out var adapter) && !active.Contains(adapter))
+            {
+                active.Add(adapter);
+            }
+        }
+
+        if (active.Count == 0 && available.TryGetValue("Local", out var fallback))
+        {
+            active.Add(fallback);
+        }
+
+        return active;
+    }
+
+    private void AttachTerminationHandlers()
+    {
+        if (_terminationHandlersAttached)
+        {
+            return;
+        }
+
+        try
+        {
+            Console.CancelKeyPress += OnConsoleCancelKeyPress;
+        }
+        catch (InvalidOperationException)
+        {
+            // 控制台不可用时忽略。
+        }
+
+        AssemblyLoadContext.Default.Unloading += OnAssemblyUnloading;
+        AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
+        _terminationHandlersAttached = true;
+    }
+
+    private void DetachTerminationHandlers()
+    {
+        if (!_terminationHandlersAttached)
+        {
+            return;
+        }
+
+        try
+        {
+            Console.CancelKeyPress -= OnConsoleCancelKeyPress;
+        }
+        catch (InvalidOperationException)
+        {
+            // 控制台不可用时忽略。
+        }
+
+        AssemblyLoadContext.Default.Unloading -= OnAssemblyUnloading;
+        AppDomain.CurrentDomain.ProcessExit -= OnProcessExit;
+        _terminationHandlersAttached = false;
+    }
+
+    private void OnConsoleCancelKeyPress(object? sender, ConsoleCancelEventArgs e)
+    {
+        e.Cancel = true;
+        RequestShutdown();
+    }
+
+    private void OnAssemblyUnloading(AssemblyLoadContext context)
+    {
+        RequestShutdown();
+    }
+
+    private void OnProcessExit(object? sender, EventArgs e)
+    {
+        RequestShutdown();
+    }
+
+    private void RequestShutdown()
+    {
+        if (Dispatcher.HasShutdownStarted)
+        {
+            return;
+        }
+
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            if (!Dispatcher.HasShutdownStarted)
+            {
+                Shutdown();
+            }
+        });
+    }
+}
