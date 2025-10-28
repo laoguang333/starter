@@ -19,7 +19,7 @@ internal sealed class UserConfig
     {
         public double Width { get; set; } = 600;
 
-        public double Height { get; set; } = 360;
+        public double Height { get; set; } = 160;
 
         public bool RememberPosition { get; set; }
 

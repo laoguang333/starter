@@ -88,7 +88,7 @@ public partial class App : Application
         };
 
         window.Width = _userConfig.Window.Width;
-        window.Height = _userConfig.Window.Height;
+        window.MinHeight = _userConfig.Window.Height;
         if (_userConfig.Window.RememberPosition
             && _userConfig.Window.Top is double top
             && _userConfig.Window.Left is double left)
@@ -120,7 +120,7 @@ public partial class App : Application
         if (_configManager is not null && _userConfig is not null && MainWindow is Window window)
         {
             _userConfig.Window.Width = window.Width;
-            _userConfig.Window.Height = window.Height;
+            _userConfig.Window.Height = window.MinHeight;
             if (_userConfig.Window.RememberPosition)
             {
                 _userConfig.Window.Top = window.Top;

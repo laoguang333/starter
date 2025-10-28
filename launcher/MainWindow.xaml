@@ -16,7 +16,8 @@
         ShowInTaskbar="False"
         Topmost="True"
         Width="640"
-        Height="360"
+        MinHeight="160"
+        SizeToContent="Height"
         Loaded="OnLoaded"
         Deactivated="OnDeactivated">
     <Window.Resources>
@@ -71,8 +72,7 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="18" />
-                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <Border Grid.Row="0"
@@ -110,7 +110,7 @@
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="2">
+            <Grid Grid.Row="1" Margin="0,18,0,0">
                 <Grid.Style>
                     <Style TargetType="Grid">
                         <Setter Property="Visibility" Value="Collapsed" />
