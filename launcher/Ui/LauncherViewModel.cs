@@ -22,6 +22,10 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
     private string _query = string.Empty;
     private CancellationTokenSource? _searchCts;
     private SearchEntry? _selectedResult;
+    private bool _isDetailPanelVisible;
+    private string _detailTitle = string.Empty;
+    private string _detailSubtitle = string.Empty;
+    private string _detailDescription = string.Empty;
 
     public LauncherViewModel(SearchHub searchHub, UserConfig config, System.Windows.Threading.Dispatcher dispatcher, ResultLauncher resultLauncher)
     {
@@ -63,12 +67,79 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
 
             _selectedResult = value;
             OnPropertyChanged();
+            if (value is null)
+            {
+                IsDetailPanelVisible = false;
+                SelectedDetailTitle = string.Empty;
+                SelectedDetailSubtitle = string.Empty;
+                SelectedDetailDescription = string.Empty;
+            }
         }
     }
 
     public bool HasResults => Results.Count > 0;
 
     public bool IsQueryEmpty => string.IsNullOrWhiteSpace(_query);
+
+    public bool IsDetailPanelVisible
+    {
+        get => _isDetailPanelVisible;
+        set
+        {
+            if (_isDetailPanelVisible == value)
+            {
+                return;
+            }
+
+            _isDetailPanelVisible = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string SelectedDetailTitle
+    {
+        get => _detailTitle;
+        set
+        {
+            if (_detailTitle == value)
+            {
+                return;
+            }
+
+            _detailTitle = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string SelectedDetailSubtitle
+    {
+        get => _detailSubtitle;
+        set
+        {
+            if (_detailSubtitle == value)
+            {
+                return;
+            }
+
+            _detailSubtitle = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string SelectedDetailDescription
+    {
+        get => _detailDescription;
+        set
+        {
+            if (_detailDescription == value)
+            {
+                return;
+            }
+
+            _detailDescription = value;
+            OnPropertyChanged();
+        }
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

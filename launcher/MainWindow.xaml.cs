@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using Launcher.Search;
 using Launcher.Ui;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
@@ -96,6 +97,7 @@ public partial class MainWindow : Window
         {
             ViewModel.SelectedResult = entry;
             FocusSearchBox();
+            UpdateDetailPanel(item);
         }
     }
 
@@ -110,6 +112,7 @@ public partial class MainWindow : Window
             && item.DataContext is SearchEntry entry)
         {
             ViewModel.SelectedResult = entry;
+            UpdateDetailPanel(item);
         }
     }
 
@@ -121,6 +124,10 @@ public partial class MainWindow : Window
         }
 
         ResultsList.ScrollIntoView(ViewModel.SelectedResult);
+        if (ResultsList.ItemContainerGenerator.ContainerFromItem(ViewModel.SelectedResult) is ListBoxItem item)
+        {
+            UpdateDetailPanel(item);
+        }
     }
 
     private void AcceptSelection()
@@ -134,6 +141,72 @@ public partial class MainWindow : Window
         {
             Hide();
         }
+    }
+
+    private void UpdateDetailPanel(ListBoxItem item)
+    {
+        if (ViewModel is null || item is null)
+        {
+            return;
+        }
+
+        var titleBlock = FindTextBlock(item, 0);
+        var subtitleBlock = FindTextBlock(item, 1);
+        var descriptionBlock = FindTextBlock(item, 2);
+
+        var titleTrimmed = IsTextTrimmed(titleBlock);
+        var subtitleTrimmed = IsTextTrimmed(subtitleBlock);
+        var descriptionTrimmed = IsTextTrimmed(descriptionBlock);
+
+        ViewModel.IsDetailPanelVisible = titleTrimmed || subtitleTrimmed || descriptionTrimmed;
+        ViewModel.SelectedDetailTitle = titleBlock?.Text ?? string.Empty;
+        ViewModel.SelectedDetailSubtitle = subtitleBlock?.Text ?? string.Empty;
+        ViewModel.SelectedDetailDescription = descriptionBlock?.Text ?? string.Empty;
+    }
+
+    private static TextBlock? FindTextBlock(DependencyObject item, int index)
+    {
+        if (item is not ListBoxItem listBoxItem)
+        {
+            return null;
+        }
+
+        if (VisualTreeHelper.GetChild(listBoxItem, 0) is not Border border)
+        {
+            return null;
+        }
+
+        if (VisualTreeHelper.GetChild(border, 0) is not ContentPresenter presenter)
+        {
+            return null;
+        }
+
+        presenter.ApplyTemplate();
+        if (VisualTreeHelper.GetChild(presenter, 0) is not StackPanel stackPanel)
+        {
+            return null;
+        }
+
+        if (index < 0 || index >= stackPanel.Children.Count)
+        {
+            return null;
+        }
+
+        return stackPanel.Children[index] as TextBlock;
+    }
+
+    private static bool IsTextTrimmed(TextBlock? textBlock)
+    {
+        if (textBlock is null)
+        {
+            return false;
+        }
+
+        textBlock.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        var desiredWidth = textBlock.DesiredSize.Width;
+        var actualWidth = textBlock.ActualWidth;
+
+        return actualWidth > 0 && desiredWidth > actualWidth + 0.1;
     }
 
     private void FocusSearchBox()

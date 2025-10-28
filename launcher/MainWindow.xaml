@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Launcher"
         xmlns:search="clr-namespace:Launcher.Search"
+        xmlns:conv="clr-namespace:Launcher.Ui.Converters"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         mc:Ignorable="d"
         Title="Launcher"
@@ -27,6 +28,7 @@
                           ShadowDepth="0"
                           Opacity="0.35"
                           Color="#000000" />
+        <conv:FractionConverter x:Key="DetailWidthConverter" />
 
         <Style TargetType="ListBoxItem">
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -240,6 +242,52 @@
                     </TextBlock.Style>
                 </TextBlock>
             </Grid>
+        <Popup x:Name="DetailsPopup"
+               PlacementTarget="{Binding ElementName=ResultsList}"
+               Placement="Right"
+               StaysOpen="True"
+               AllowsTransparency="True"
+               PopupAnimation="Fade"
+               HorizontalOffset="14"
+               VerticalOffset="0"
+               IsOpen="{Binding IsDetailPanelVisible}">
+            <Border Background="#262626"
+                    Padding="16"
+                    CornerRadius="12"
+                    MinWidth="200"
+                    MaxWidth="320"
+                    MaxHeight="360"
+                    Width="{Binding ActualWidth, ElementName=ResultsList, Converter={StaticResource DetailWidthConverter}, ConverterParameter=0.33}"
+                    Height="{Binding ActualHeight, ElementName=ResultsList}">
+                <StackPanel>
+                    <TextBlock Text="详细信息"
+                               FontSize="13"
+                               Foreground="#8A8A8A"
+                               Margin="0,0,0,6" />
+                    <TextBlock Text="{Binding SelectedDetailTitle}"
+                               FontSize="18"
+                               FontWeight="SemiBold"
+                               Foreground="#FFFFFF"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding SelectedDetailSubtitle}"
+                               FontSize="13"
+                               Foreground="#BBBBBB"
+                               Margin="0,8,0,0"
+                               TextWrapping="Wrap" />
+                    <Border Height="1"
+                            Margin="0,12,0,12"
+                            Background="#3A3A3A" />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  Background="Transparent">
+                        <TextBlock Text="{Binding SelectedDetailDescription}"
+                                   FontSize="12"
+                                   Foreground="#9D9D9D"
+                                   TextWrapping="Wrap" />
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+        </Popup>
         </Grid>
     </Border>
 </Window>
