@@ -120,6 +120,12 @@ internal sealed class EverythingAdapter : SourceAdapter
                     fileName = Path.GetFileName(fullPath);
                 }
 
+                var baseScore = 25 - (int)index;
+                if (baseScore < 5)
+                {
+                    baseScore = 5;
+                }
+
                 results.Add(new SearchEntry
                 {
                     Id = fullPath,
@@ -127,7 +133,7 @@ internal sealed class EverythingAdapter : SourceAdapter
                     Subtitle = "Everything",
                     Description = fullPath,
                     Source = "Everything",
-                    Score = Math.Max(5, 25 - index),
+                    Score = baseScore,
                     IconHint = fullPath,
                     LaunchArgument = fullPath,
                 });

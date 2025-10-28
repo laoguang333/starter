@@ -32,6 +32,8 @@ internal sealed class RankingService
                     }
                 }
 
+                score += GetSourceModifier(entry);
+
                 return (entry, score);
             })
             .OrderByDescending(tuple => tuple.score)
@@ -45,5 +47,21 @@ internal sealed class RankingService
             .ToList();
 
         return ranked;
+    }
+
+    private static double GetSourceModifier(SearchEntry entry)
+    {
+        if (string.IsNullOrWhiteSpace(entry.Source))
+        {
+            return 0;
+        }
+
+        return entry.Source switch
+        {
+            "Everything" => -100,
+            "桌面" => 10,
+            "开始菜单" => 8,
+            _ => 0,
+        };
     }
 }
