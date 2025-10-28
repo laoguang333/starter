@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Launcher.Logging;
 using Launcher.Search.SearchSources;
 
 internal sealed class SearchHub
@@ -31,6 +32,7 @@ internal sealed class SearchHub
     public async Task<IReadOnlyList<SearchEntry>> QueryAsync(string input, int maxResults, CancellationToken cancellationToken)
     {
         var route = _router.Route(input);
+        AppLogger.Info($"SearchHub: Route='{route.CommandPrefix ?? "*"}' Query='{route.Payload}'");
         var safeMaxResults = Math.Max(1, maxResults);
         var request = new SearchRequest(route.Payload, cancellationToken)
         {
@@ -42,6 +44,7 @@ internal sealed class SearchHub
         foreach (var source in SelectSources(route))
         {
             var entries = await source.SearchAsync(request).ConfigureAwait(false);
+            AppLogger.Info($"SearchHub: 来源 {source.Name} 返回 {entries.Count} 条");
             aggregated.AddRange(entries);
         }
 
@@ -50,7 +53,9 @@ internal sealed class SearchHub
             return Array.Empty<SearchEntry>();
         }
 
-        return _ranking.Rank(aggregated, safeMaxResults);
+        var ranked = _ranking.Rank(aggregated, safeMaxResults);
+        AppLogger.Info($"SearchHub: 汇总后共 {ranked.Count} 条");
+        return ranked;
     }
 
     private IEnumerable<SourceAdapter> SelectSources(CommandRoute route)

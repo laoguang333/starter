@@ -8,22 +8,24 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using Launcher.Configuration;
+using Launcher.Logging;
 using Launcher.Search;
 
 internal sealed class LauncherViewModel : INotifyPropertyChanged
 {
     private readonly SearchHub _searchHub;
     private readonly UserConfig _config;
+    private readonly System.Windows.Threading.Dispatcher _dispatcher;
     private string _query = string.Empty;
     private CancellationTokenSource? _searchCts;
     private SearchEntry? _selectedResult;
 
-    public LauncherViewModel(SearchHub searchHub, UserConfig config)
+    public LauncherViewModel(SearchHub searchHub, UserConfig config, System.Windows.Threading.Dispatcher dispatcher)
     {
         _searchHub = searchHub;
         _config = config;
+        _dispatcher = dispatcher;
         Results.CollectionChanged += OnResultsCollectionChanged;
     }
 
@@ -88,12 +90,12 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
 
         if (string.IsNullOrWhiteSpace(input))
         {
-            var dispatcher = Application.Current?.Dispatcher;
-            dispatcher?.Invoke(() =>
+            _dispatcher.Invoke(() =>
             {
                 Results.Clear();
                 SelectedResult = null;
             });
+            AppLogger.Info("LauncherViewModel: 空查询，清空结果");
             return;
         }
 
@@ -102,14 +104,9 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
 
         try
         {
+            AppLogger.Info($"LauncherViewModel: 执行查询 '{input}'");
             var results = await _searchHub.QueryAsync(input, _config.Search.MaxResults, cts.Token).ConfigureAwait(false);
-            var dispatcher = Application.Current?.Dispatcher;
-            if (dispatcher is null)
-            {
-                return;
-            }
-
-            dispatcher.Invoke(() =>
+            await _dispatcher.InvokeAsync(() =>
             {
                 Results.Clear();
                 foreach (var entry in results)
@@ -118,10 +115,11 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
                 }
                 SelectedResult = Results.FirstOrDefault();
             });
+            AppLogger.Info($"LauncherViewModel: 查询 '{input}' 返回 {Results.Count} 条");
         }
         catch (OperationCanceledException)
         {
-            // 忽略取消。
+            AppLogger.Info($"LauncherViewModel: 查询 '{input}' 被取消");
         }
         finally
         {

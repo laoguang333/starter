@@ -3,6 +3,7 @@ namespace Launcher.Platform;
 using System;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using Launcher.Logging;
 
 internal static class ConsoleHost
 {
@@ -19,6 +20,7 @@ internal static class ConsoleHost
         {
             if (AttachConsole(AttachParentProcess))
             {
+                AppLogger.Info("ConsoleHost: 已附加到父控制台");
                 return;
             }
 
@@ -29,6 +31,7 @@ internal static class ConsoleHost
                 // 已经附加到控制台，忽略。
                 return;
             }
+            AppLogger.Info($"ConsoleHost: 附加控制台失败 Win32Error={error}");
         }
         catch (DllNotFoundException)
         {

@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Launcher.Configuration;
+using Launcher.Logging;
 
 internal sealed class LocalIndexLoader
 {
@@ -50,6 +51,7 @@ internal sealed class LocalIndexLoader
     private LocalIndexEntry[] BuildIndex(UserConfig config, CancellationToken cancellationToken)
     {
         var targets = ResolveTargets(config);
+        AppLogger.Info($"LocalIndexLoader: 开始索引，目标目录 {targets.Count}");
         var options = new EnumerationOptions
         {
             IgnoreInaccessible = true,
@@ -67,6 +69,7 @@ internal sealed class LocalIndexLoader
 
             if (!Directory.Exists(target.Path))
             {
+                AppLogger.Info($"LocalIndexLoader: 目录不存在 {target.Path}");
                 continue;
             }
 
@@ -89,16 +92,17 @@ internal sealed class LocalIndexLoader
                     results.Add(CreateEntry(file, target.Label));
                 }
             }
-            catch (IOException)
+            catch (IOException ex)
             {
-                // 忽略无法访问的目录。
+                AppLogger.Error($"LocalIndexLoader: 读取目录失败 {target.Path}", ex);
             }
-            catch (UnauthorizedAccessException)
+            catch (UnauthorizedAccessException ex)
             {
-                // 忽略权限不足的目录。
+                AppLogger.Error($"LocalIndexLoader: 无权访问目录 {target.Path}", ex);
             }
         }
 
+        AppLogger.Info($"LocalIndexLoader: 完成索引，共 {results.Count} 条");
         return results.ToArray();
     }
 

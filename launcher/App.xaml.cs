@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Runtime.Loader;
 using System.Windows;
 using Launcher.Bootstrap;
 using Launcher.Configuration;
 using Launcher.History;
+using Launcher.Logging;
 using Launcher.Platform;
 using Launcher.Search;
 using Launcher.Search.Everything;
@@ -41,8 +43,12 @@ public partial class App : Application
         AttachTerminationHandlers();
 
         var configPaths = ConfigPaths.CreateDefault();
+        AppLogger.Initialize(Path.Combine(configPaths.RootDirectory, "launcher.log"));
+        AppLogger.Info("应用启动");
+
         _configManager = new ConfigManager(configPaths);
         _userConfig = _configManager.Load();
+        AppLogger.Info($"配置加载完成，Sources={string.Join(',', _userConfig.Search.Sources)}");
 
         var historyStore = new HistoryStore(configPaths);
         var rankingService = new RankingService(historyStore);
@@ -59,6 +65,7 @@ public partial class App : Application
         };
 
         var activeSources = ResolveActiveSources(_userConfig, availableSources);
+        AppLogger.Info($"启用搜索源: {string.Join(',', activeSources.Select(s => s.Name))}");
         var searchHub = new SearchHub(commandRouter, rankingService, activeSources);
 
         var hotkeyService = new HotkeyService(_configManager);
@@ -74,7 +81,7 @@ public partial class App : Application
         _bootstrapper = new AppBootstrapper(_configManager, historyStore, searchHub, hotkeyService, trayService);
         await _bootstrapper.InitializeAsync(_userConfig).ConfigureAwait(true);
 
-        var viewModel = new LauncherViewModel(searchHub, _userConfig);
+        var viewModel = new LauncherViewModel(searchHub, _userConfig, Dispatcher);
         var window = new MainWindow
         {
             DataContext = viewModel,
@@ -97,6 +104,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        AppLogger.Info("应用退出");
         _hotkeyService?.Activated -= OnHotkeyActivated;
 
         if (_trayService is not null)
@@ -239,17 +247,20 @@ public partial class App : Application
 
     private void OnConsoleCancelKeyPress(object? sender, ConsoleCancelEventArgs e)
     {
+        AppLogger.Info("收到 Ctrl+C 信号");
         e.Cancel = true;
         RequestShutdown();
     }
 
     private void OnAssemblyUnloading(AssemblyLoadContext context)
     {
+        AppLogger.Info("Assembly Unloading 信号");
         RequestShutdown();
     }
 
     private void OnProcessExit(object? sender, EventArgs e)
     {
+        AppLogger.Info("ProcessExit 信号");
         RequestShutdown();
     }
 

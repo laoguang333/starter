@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Launcher.Configuration;
+using Launcher.Logging;
 using Launcher.Search.SearchSources;
 
 internal sealed class LocalIndexAdapter : SourceAdapter, IDisposable
@@ -27,7 +28,9 @@ internal sealed class LocalIndexAdapter : SourceAdapter, IDisposable
 
     public override async Task InitializeAsync(CancellationToken cancellationToken)
     {
+        AppLogger.Info("LocalIndexAdapter: 初始化开始");
         await ReloadAsync(cancellationToken).ConfigureAwait(false);
+        AppLogger.Info("LocalIndexAdapter: 初始化完成");
         _initialized = true;
     }
 
@@ -62,6 +65,8 @@ internal sealed class LocalIndexAdapter : SourceAdapter, IDisposable
                 LaunchArgument = tuple.entry.FullPath,
             })
             .ToList();
+
+        AppLogger.Info($"LocalIndexAdapter: 查询 '{query}' 命中 {matches.Count} 条");
 
         return Task.FromResult<IReadOnlyList<SearchEntry>>(matches);
     }
@@ -150,6 +155,7 @@ internal sealed class LocalIndexAdapter : SourceAdapter, IDisposable
         {
             var loaded = await _loader.LoadAsync(cancellationToken).ConfigureAwait(false);
             Volatile.Write(ref _entries, loaded);
+            AppLogger.Info($"LocalIndexAdapter: 索引已刷新，条目 {loaded.Length}");
         }
         finally
         {
