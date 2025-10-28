@@ -22,6 +22,7 @@
 - `Platform/*`：`HotkeyService`（监控配置更新并重注册）、`TrayService`、`AutoLaunchHelper` 初步搭建平台能力。
 - `Ui/LauncherViewModel`：异步触发 `SearchHub` 查询并更新 `Results` 集合，维护 `SelectedResult`、`HasResults` 与输入态标记，配合 UI 完成上下导航与空态展示。
 - `launcher-cli`：提供命令行入口（search/reindex）验证搜索与索引逻辑，方便在无 UI 场景调试。
+- `build.py`：跨平台 Python 工具脚本，封装 `dotnet build` 及 `launcher-cli` 的常用子命令。
 
 ## 后续待办
 
@@ -30,3 +31,13 @@
 - 实现 Win32 全局热键、托盘菜单、开机自启等平台能力。
 - 为命令前缀和多搜索源设计注册机制，并补充基础命令（例如 `g` 跳转网络搜索）。
 - 根据体验目标完善 UI 动效、候选项导航、失焦延时隐藏等细节。
+- 扩充 `build.py`/`launcher-cli` 的子命令，逐步覆盖更多后台能力的快速验证。
+
+## 开发脚本
+
+- 构建：`python build.py build [-c Release] [--no-restore]`
+- CLI 搜索：`python build.py cli search <关键词...>`
+- CLI 重建索引：`python build.py cli reindex [--print N]`
+- 透传自定义参数：`python build.py cli raw <launcher-cli 参数>`
+
+脚本会自动在 Windows 与 WSL/类 Unix 环境定位 `dotnet` 可执行文件，无需额外配置。
