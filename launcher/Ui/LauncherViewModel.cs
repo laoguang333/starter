@@ -19,24 +19,36 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
     private readonly UserConfig _config;
     private readonly System.Windows.Threading.Dispatcher _dispatcher;
     private readonly ResultLauncher _resultLauncher;
+    private readonly ResultCommandService _commandService;
     private string _query = string.Empty;
     private CancellationTokenSource? _searchCts;
     private SearchEntry? _selectedResult;
     private bool _isDetailPanelVisible;
+    private LauncherViewMode _viewMode = LauncherViewMode.Normal;
+    private string _commandTargetName = string.Empty;
+    private string _commandTargetPath = string.Empty;
     private string _detailTitle = string.Empty;
     private string _detailSubtitle = string.Empty;
     private string _detailDescription = string.Empty;
 
-    public LauncherViewModel(SearchHub searchHub, UserConfig config, System.Windows.Threading.Dispatcher dispatcher, ResultLauncher resultLauncher)
+    public LauncherViewModel(
+        SearchHub searchHub,
+        UserConfig config,
+        System.Windows.Threading.Dispatcher dispatcher,
+        ResultLauncher resultLauncher,
+        ResultCommandService commandService)
     {
         _searchHub = searchHub;
         _config = config;
         _dispatcher = dispatcher;
         _resultLauncher = resultLauncher;
+        _commandService = commandService;
+        CommandOptions = new ObservableCollection<CommandOption>();
         Results.CollectionChanged += OnResultsCollectionChanged;
     }
 
     public ObservableCollection<SearchEntry> Results { get; } = new();
+    public ObservableCollection<CommandOption> CommandOptions { get; private set; }
 
     public string Query
     {
@@ -73,6 +85,8 @@ internal sealed class LauncherViewModel : INotifyPropertyChanged
                 SelectedDetailTitle = string.Empty;
                 SelectedDetailSubtitle = string.Empty;
                 SelectedDetailDescription = string.Empty;
+                CommandTargetName = string.Empty;
+                CommandTargetPath = string.Empty;
             }
         }
     }

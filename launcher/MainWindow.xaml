@@ -29,6 +29,9 @@
                           Opacity="0.35"
                           Color="#000000" />
         <conv:FractionConverter x:Key="DetailWidthConverter" />
+        <local:ViewModeTemplateSelector x:Key="ViewModeTemplateSelector"
+                                        NormalTemplate="{StaticResource NormalTemplate}"
+                                        CommandTemplate="{StaticResource CommandTemplate}" />
 
         <Style TargetType="ListBoxItem">
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -112,7 +115,7 @@
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="1" Margin="0,18,0,0">
+                                                                <Grid Grid.Row="1" Margin="0,18,0,0">
                 <Grid.Style>
                     <Style TargetType="Grid">
                         <Setter Property="Visibility" Value="Collapsed" />
@@ -124,86 +127,107 @@
                     </Style>
                 </Grid.Style>
 
-                <ListBox x:Name="ResultsList"
-                         ItemsSource="{Binding Results}"
-                         SelectedItem="{Binding SelectedResult, Mode=TwoWay}"
-                         BorderThickness="0"
-                         Background="Transparent"
-                         Foreground="#F5F5F5"
-                         ScrollViewer.VerticalScrollBarVisibility="Auto"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         ScrollViewer.CanContentScroll="True"
-                         VirtualizingStackPanel.IsVirtualizing="True"
-                         VirtualizingStackPanel.VirtualizationMode="Recycling"
-                         MaxHeight="360"
-                         Visibility="{Binding HasResults, Converter={StaticResource BooleanToVisibilityConverter}}"
-                         MouseDoubleClick="OnResultsListMouseDoubleClick"
-                         PreviewMouseUp="OnResultsListPreviewMouseUp"
-                         MouseMove="OnResultsListMouseMove">
-                    <ListBox.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <VirtualizingStackPanel />
-                        </ItemsPanelTemplate>
-                    </ListBox.ItemsPanel>
-                    <ListBox.Resources>
-                        <Style x:Key="InvisibleRepeatButtonStyle" TargetType="RepeatButton">
-                            <Setter Property="Focusable" Value="False" />
-                            <Setter Property="IsTabStop" Value="False" />
-                            <Setter Property="Height" Value="0" />
-                            <Setter Property="Width" Value="0" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="RepeatButton">
-                                        <Border Background="Transparent" />
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                        <Style x:Key="MinimalThumbStyle" TargetType="Thumb">
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Thumb">
-                                        <Border Background="#80FFFFFF" CornerRadius="3" />
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                        <Style TargetType="ScrollBar">
-                            <Setter Property="Background" Value="Transparent" />
-                            <Style.Triggers>
-                                <Trigger Property="Orientation" Value="Vertical">
-                                    <Setter Property="Width" Value="6" />
-                                    <Setter Property="Template">
-                                        <Setter.Value>
-                                            <ControlTemplate TargetType="ScrollBar">
-                                                <Grid Width="{TemplateBinding Width}" Background="Transparent">
-                                                    <Border Background="#20000000" CornerRadius="3" Margin="0" />
-                                                    <Track x:Name="PART_Track"
-                                                           Orientation="Vertical"
-                                                           IsDirectionReversed="true">
-                                                        <Track.DecreaseRepeatButton>
-                                                            <RepeatButton Style="{StaticResource InvisibleRepeatButtonStyle}" />
-                                                        </Track.DecreaseRepeatButton>
-                                                        <Track.IncreaseRepeatButton>
-                                                            <RepeatButton Style="{StaticResource InvisibleRepeatButtonStyle}" />
-                                                        </Track.IncreaseRepeatButton>
-                                                        <Track.Thumb>
-                                                            <Thumb Style="{StaticResource MinimalThumbStyle}" />
-                                                        </Track.Thumb>
-                                                    </Track>
-                                                </Grid>
-                                            </ControlTemplate>
-                                        </Setter.Value>
-                                    </Setter>
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ListBox.Resources>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate DataType="{x:Type search:SearchEntry}">
-                            <StackPanel Margin="10,8">
-                                <TextBlock Text="{Binding Title}"
-                                           FontSize="18"
+                <Grid>
+                    <Grid.Resources>
+                        <DataTemplate x:Key="NormalTemplate">
+                            <Grid>
+                                
+
+                                <TextBlock Text="暂无匹配结果"
+                                           Foreground="#6D6D6D"
+                                           FontSize="14"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding HasResults}" Value="False" />
+                                                        <Condition Binding="{Binding IsQueryEmpty}" Value="False" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </DataTemplate>
+
+                        <DataTemplate x:Key="CommandTemplate">
+                            <local:CommandPaletteControl />
+                        </DataTemplate>
+                    </Grid.Resources>
+
+                    <ContentControl Content="{Binding}"
+                                    ContentTemplateSelector="{StaticResource ViewModeTemplateSelector}" />
+                </Grid>
+            </Grid>
+
+
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ListBox.Resources>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type search:SearchEntry}">
+                                            <StackPanel Margin="10,8">
+                                                <TextBlock Text="{Binding Title}"
+                                                           FontSize="18"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#FFFFFF"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Subtitle}"
+                                                           FontSize="12"
+                                                           Foreground="#AAAAAA"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Description}"
+                                                           FontSize="11"
+                                                           Foreground="#666666"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <TextBlock Text="暂无匹配结果"
+                                           Foreground="#6D6D6D"
+                                           FontSize="14"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding HasResults}" Value="False" />
+                                                        <Condition Binding="{Binding IsQueryEmpty}" Value="False" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </DataTemplate>
+
+                        <DataTemplate x:Key="CommandTemplate">
+                            <local:CommandPaletteControl />
+                        </DataTemplate>
+                    </Grid.Resources>
+
+                    <ContentControl Content="{Binding}"
+                                    ContentTemplateSelector="{StaticResource ViewModeTemplateSelector}" />
+                </Grid>
+            </Grid>
+                      FontSize="18"
                                            FontWeight="SemiBold"
                                            Foreground="#FFFFFF"
                                            TextTrimming="CharacterEllipsis" />
@@ -242,52 +266,52 @@
                     </TextBlock.Style>
                 </TextBlock>
             </Grid>
-        <Popup x:Name="DetailsPopup"
-               PlacementTarget="{Binding ElementName=ResultsList}"
-               Placement="Right"
-               StaysOpen="True"
-               AllowsTransparency="True"
-               PopupAnimation="Fade"
-               HorizontalOffset="14"
-               VerticalOffset="0"
-               IsOpen="{Binding IsDetailPanelVisible}">
-            <Border Background="#262626"
-                    Padding="16"
-                    CornerRadius="12"
-                    MinWidth="200"
-                    MaxWidth="320"
-                    MaxHeight="360"
-                    Width="{Binding ActualWidth, ElementName=ResultsList, Converter={StaticResource DetailWidthConverter}, ConverterParameter=0.33}"
-                    Height="{Binding ActualHeight, ElementName=ResultsList}">
-                <StackPanel>
-                    <TextBlock Text="详细信息"
-                               FontSize="13"
-                               Foreground="#8A8A8A"
-                               Margin="0,0,0,6" />
-                    <TextBlock Text="{Binding SelectedDetailTitle}"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Foreground="#FFFFFF"
-                               TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding SelectedDetailSubtitle}"
-                               FontSize="13"
-                               Foreground="#BBBBBB"
-                               Margin="0,8,0,0"
-                               TextWrapping="Wrap" />
-                    <Border Height="1"
-                            Margin="0,12,0,12"
-                            Background="#3A3A3A" />
-                    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled"
-                                  Background="Transparent">
-                        <TextBlock Text="{Binding SelectedDetailDescription}"
-                                   FontSize="12"
-                                   Foreground="#9D9D9D"
+            <Popup x:Name="DetailsPopup"
+                   PlacementTarget="{Binding ElementName=ResultsList}"
+                   Placement="Right"
+                   StaysOpen="True"
+                   AllowsTransparency="True"
+                   PopupAnimation="Fade"
+                   HorizontalOffset="14"
+                   VerticalOffset="0"
+                   IsOpen="{Binding IsDetailPanelVisible}">
+                <Border Background="#262626"
+                        Padding="16"
+                        CornerRadius="12"
+                        MinWidth="200"
+                        MaxWidth="320"
+                        MaxHeight="360"
+                        Width="{Binding Path=Width, Source={x:Reference ResultsList}, Converter={StaticResource DetailWidthConverter}, ConverterParameter=0.33}"
+                        Height="{Binding Path=ActualHeight, ElementName=ResultsList}">
+                    <StackPanel>
+                        <TextBlock Text="详细信息"
+                                   FontSize="13"
+                                   Foreground="#8A8A8A"
+                                   Margin="0,0,0,6" />
+                        <TextBlock Text="{Binding SelectedDetailTitle}"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   Foreground="#FFFFFF"
                                    TextWrapping="Wrap" />
-                    </ScrollViewer>
-                </StackPanel>
-            </Border>
-        </Popup>
+                        <TextBlock Text="{Binding SelectedDetailSubtitle}"
+                                   FontSize="13"
+                                   Foreground="#BBBBBB"
+                                   Margin="0,8,0,0"
+                                   TextWrapping="Wrap" />
+                        <Border Height="1"
+                                Margin="0,12,0,12"
+                                Background="#3A3A3A" />
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      Background="Transparent">
+                            <TextBlock Text="{Binding SelectedDetailDescription}"
+                                       FontSize="12"
+                                       Foreground="#9D9D9D"
+                                       TextWrapping="Wrap" />
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
+            </Popup>
         </Grid>
     </Border>
 </Window>
