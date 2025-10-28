@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.Loader;
+using System.Threading;
 using System.Windows;
 using Launcher.Bootstrap;
 using Launcher.Configuration;
@@ -34,10 +35,22 @@ public partial class App : System.Windows.Application
     private TrayService? _trayService;
     private LocalIndexAdapter? _localIndexAdapter;
     private bool _terminationHandlersAttached;
+    private Mutex? _instanceMutex;
+    private bool _ownsInstanceMutex;
+    private const string DuplicateInstanceMessage = "检测到已有 Launcher 实例运行，本次启动将退出。";
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        if (!EnsureSingleInstance())
+        {
+#pragma warning disable CA1303 // 启动时输出固定中文提示，无需资源化。
+            Console.WriteLine(DuplicateInstanceMessage);
+#pragma warning restore CA1303
+            Shutdown();
+            return;
+        }
 
         ConsoleHost.TryAttachToParentConsole();
         AttachTerminationHandlers();
@@ -130,8 +143,51 @@ public partial class App : System.Windows.Application
             _configManager.Save(_userConfig);
         }
 
+        if (_ownsInstanceMutex && _instanceMutex is not null)
+        {
+            try
+            {
+                _instanceMutex.ReleaseMutex();
+            }
+            catch (ApplicationException)
+            {
+                // 已失去所有权时忽略异常。
+            }
+
+            _instanceMutex.Dispose();
+            _instanceMutex = null;
+            _ownsInstanceMutex = false;
+        }
+
         _bootstrapper?.Dispose();
         base.OnExit(e);
+    }
+
+    private bool EnsureSingleInstance()
+    {
+        var entryName = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name ?? "Launcher";
+        var mutexName = $@"Global\Launcher.SingleInstance.{entryName}";
+        var mutex = new Mutex(false, mutexName);
+
+        var acquired = false;
+        try
+        {
+            acquired = mutex.WaitOne(TimeSpan.Zero, false);
+        }
+        catch (AbandonedMutexException)
+        {
+            acquired = true;
+        }
+
+        if (!acquired)
+        {
+            mutex.Dispose();
+            return false;
+        }
+
+        _instanceMutex = mutex;
+        _ownsInstanceMutex = true;
+        return true;
     }
 
     private void OnHotkeyActivated(object? sender, EventArgs e)
