@@ -26,6 +26,8 @@ internal static class AppLogger
 
     public static void Info(string message) => WriteLine("INFO", message);
 
+    public static void Warn(string message) => WriteLine("WARN", message);
+
     public static void Error(string message, Exception? exception = null)
     {
         var builder = new StringBuilder(message);
