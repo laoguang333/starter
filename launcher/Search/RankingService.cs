@@ -1,0 +1,49 @@
+namespace Launcher.Search;
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Launcher.History;
+
+public sealed class RankingService
+{
+    private readonly HistoryStore _history;
+
+    public RankingService(HistoryStore history)
+    {
+        _history = history;
+    }
+
+    public IReadOnlyList<SearchEntry> Rank(IEnumerable<SearchEntry> entries, int maxResults)
+    {
+        var snapshot = _history.CaptureSnapshot();
+        var historyById = snapshot.Records.ToDictionary(r => r.Id);
+        var ranked = entries.Select(entry =>
+            {
+                historyById.TryGetValue(entry.Id, out var history);
+                var score = entry.Score;
+                if (history is not null)
+                {
+                    score += Math.Min(1.0, history.LaunchCount * 0.1);
+                    var ageMinutes = (DateTime.UtcNow - history.LastLaunchedAtUtc).TotalMinutes;
+                    if (ageMinutes < 60)
+                    {
+                        score += 0.5;
+                    }
+                }
+
+                return (entry, score);
+            })
+            .OrderByDescending(tuple => tuple.score)
+            .ThenBy(tuple => tuple.entry.Title, StringComparer.OrdinalIgnoreCase)
+            .Take(maxResults)
+            .Select(tuple =>
+            {
+                tuple.entry.Score = tuple.score;
+                return tuple.entry;
+            })
+            .ToList();
+
+        return ranked;
+    }
+}

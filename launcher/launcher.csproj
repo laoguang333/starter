@@ -13,6 +13,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnableWPFAnalyzers>true</EnableWPFAnalyzers>
     <XamlWarningsAsErrors>true</XamlWarningsAsErrors>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
 
 </Project>

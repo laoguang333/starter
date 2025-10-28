@@ -1,13 +1,154 @@
-﻿using System.Configuration;
-using System.Data;
+﻿using System;
+using System.Collections.Generic;
 using System.Windows;
+using Launcher.Bootstrap;
+using Launcher.Configuration;
+using Launcher.History;
+using Launcher.Platform;
+using Launcher.Search;
+using Launcher.Search.Everything;
+using Launcher.Search.SearchSources;
+using Launcher.Ui;
 
-namespace launcher;
+namespace Launcher;
 
-/// <summary>
-/// Interaction logic for App.xaml
-/// </summary>
 public partial class App : Application
 {
+    private AppBootstrapper? _bootstrapper;
+    private ConfigManager? _configManager;
+    private UserConfig? _userConfig;
+    private HotkeyService? _hotkeyService;
+    private TrayService? _trayService;
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        var configPaths = ConfigPaths.CreateDefault();
+        _configManager = new ConfigManager(configPaths);
+        _userConfig = _configManager.Load();
+        var historyStore = new HistoryStore(configPaths);
+        var rankingService = new RankingService(historyStore);
+        var commandRouter = new CommandRouter();
+
+        // 默认注册 Everything 作为首个搜索源。
+        var sources = new List<SourceAdapter>
+        {
+            new EverythingAdapter(),
+        };
+
+        var searchHub = new SearchHub(commandRouter, rankingService, sources);
+        _hotkeyService = new HotkeyService(_configManager);
+        _trayService = new TrayService();
+
+        _bootstrapper = new AppBootstrapper(_configManager, historyStore, searchHub, _hotkeyService, _trayService);
+        await _bootstrapper.InitializeAsync(_userConfig);
+
+        var viewModel = new LauncherViewModel(searchHub, _userConfig);
+        var window = new MainWindow
+        {
+            DataContext = viewModel,
+        };
+
+        window.Width = _userConfig.Window.Width;
+        window.Height = _userConfig.Window.Height;
+        if (_userConfig.Window.RememberPosition
+            && _userConfig.Window.Top is double top
+            && _userConfig.Window.Left is double left)
+        {
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Top = top;
+            window.Left = left;
+        }
+
+        MainWindow = window;
+        window.Show();
+
+        if (_hotkeyService is not null)
+        {
+            _hotkeyService.Activated += OnHotkeyActivated;
+        }
+
+        if (_trayService is not null)
+        {
+            _trayService.ShowRequested += OnTrayShowRequested;
+            _trayService.ConfigureRequested += OnTrayConfigureRequested;
+            _trayService.ExitRequested += OnTrayExitRequested;
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        if (_hotkeyService is not null)
+        {
+            _hotkeyService.Activated -= OnHotkeyActivated;
+        }
+
+        if (_trayService is not null)
+        {
+            _trayService.ShowRequested -= OnTrayShowRequested;
+            _trayService.ConfigureRequested -= OnTrayConfigureRequested;
+            _trayService.ExitRequested -= OnTrayExitRequested;
+        }
+
+        if (_configManager is not null && _userConfig is not null && MainWindow is Window window)
+        {
+            _userConfig.Window.Width = window.Width;
+            _userConfig.Window.Height = window.Height;
+            if (_userConfig.Window.RememberPosition)
+            {
+                _userConfig.Window.Top = window.Top;
+                _userConfig.Window.Left = window.Left;
+            }
+
+            _configManager.Save(_userConfig);
+        }
+
+        _bootstrapper?.Dispose();
+        base.OnExit(e);
+    }
+
+    private void OnHotkeyActivated(object? sender, EventArgs e)
+    {
+        ShowLauncherWindow();
+    }
+
+    private void OnTrayShowRequested(object? sender, EventArgs e)
+    {
+        ShowLauncherWindow();
+    }
+
+    private void OnTrayConfigureRequested(object? sender, EventArgs e)
+    {
+        // TODO: 打开设置界面或配置文件位置。
+    }
+
+    private void OnTrayExitRequested(object? sender, EventArgs e)
+    {
+        Shutdown();
+    }
+
+    private void ShowLauncherWindow()
+    {
+        if (MainWindow is not Window window)
+        {
+            return;
+        }
+
+        if (!window.IsVisible)
+        {
+            window.Show();
+        }
+
+        if (window.WindowState == WindowState.Minimized)
+        {
+            window.WindowState = WindowState.Normal;
+        }
+
+        window.Activate();
+        window.Topmost = true;
+        window.Topmost = false;
+        window.Focus();
+    }
 }
 
