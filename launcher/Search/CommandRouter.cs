@@ -11,6 +11,11 @@ internal sealed class CommandRouter
     {
         ArgumentNullException.ThrowIfNull(descriptor);
 
+        if (descriptor.Kind == CommandKind.WebSearch && descriptor.WebSearch is null)
+        {
+            throw new ArgumentException("Web 搜索命令缺少配置", nameof(descriptor));
+        }
+
         _commands[descriptor.Prefix] = descriptor;
     }
 
@@ -52,6 +57,10 @@ internal sealed class CommandDescriptor
     public string? Hint { get; init; }
 
     public string? TargetSource { get; init; }
+
+    public CommandKind Kind { get; init; } = CommandKind.Generic;
+
+    public WebSearchCommand? WebSearch { get; init; }
 }
 
 internal sealed class CommandRoute
@@ -70,4 +79,19 @@ internal sealed class CommandRoute
     public string Payload { get; }
 
     public CommandDescriptor? Command { get; init; }
+}
+
+internal enum CommandKind
+{
+    Generic = 0,
+    WebSearch = 1,
+}
+
+internal sealed class WebSearchCommand
+{
+    public required string Provider { get; init; }
+
+    public required string DisplayName { get; init; }
+
+    public required string UrlTemplate { get; init; }
 }

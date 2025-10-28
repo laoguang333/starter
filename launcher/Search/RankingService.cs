@@ -61,6 +61,9 @@ internal sealed class RankingService
             "Everything" => -100,
             "桌面" => 10,
             "开始菜单" => 8,
+            "Google" => 220,
+            "Bing" => 210,
+            "Baidu" => 200,
             _ => 0,
         };
     }

@@ -14,6 +14,7 @@ using Launcher.Search;
 using Launcher.Search.Everything;
 using Launcher.Search.Local;
 using Launcher.Search.SearchSources;
+using Launcher.Search.Web;
 using Launcher.Ui;
 
 namespace Launcher;
@@ -66,6 +67,8 @@ public partial class App : System.Windows.Application
         var historyStore = new HistoryStore(configPaths);
         var rankingService = new RankingService(historyStore);
         var commandRouter = new CommandRouter();
+        var webCommands = CreateWebSearchCommands();
+        RegisterCommands(commandRouter, webCommands);
 
         var localIndexLoader = new LocalIndexLoader(_userConfig);
         var localIndexAdapter = new LocalIndexAdapter(localIndexLoader, _configManager);
@@ -75,6 +78,7 @@ public partial class App : System.Windows.Application
         {
             ["Local"] = localIndexAdapter,
             ["Everything"] = new EverythingAdapter(),
+            ["Web"] = new WebSearchAdapter(webCommands),
         };
 
         var activeSources = ResolveActiveSources(_userConfig, availableSources);
@@ -242,6 +246,12 @@ public partial class App : System.Windows.Application
             config.Search.Sources = configured;
         }
 
+        if (!configured.Contains("Web", StringComparer.OrdinalIgnoreCase))
+        {
+            configured.Add("Web");
+            config.Search.Sources = configured;
+        }
+
         var active = new List<SourceAdapter>();
         foreach (var sourceName in configured)
         {
@@ -257,6 +267,46 @@ public partial class App : System.Windows.Application
         }
 
         return active;
+    }
+
+    private static Dictionary<string, WebSearchCommand> CreateWebSearchCommands()
+    {
+        return new Dictionary<string, WebSearchCommand>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["g"] = new WebSearchCommand
+            {
+                Provider = "Google",
+                DisplayName = "Google",
+                UrlTemplate = "https://www.google.com/search?q={0}",
+            },
+            ["b"] = new WebSearchCommand
+            {
+                Provider = "Bing",
+                DisplayName = "Bing",
+                UrlTemplate = "https://www.bing.com/search?q={0}",
+            },
+            ["bd"] = new WebSearchCommand
+            {
+                Provider = "Baidu",
+                DisplayName = "百度",
+                UrlTemplate = "https://www.baidu.com/s?wd={0}",
+            },
+        };
+    }
+
+    private static void RegisterCommands(CommandRouter router, IReadOnlyDictionary<string, WebSearchCommand> webCommands)
+    {
+        foreach (var (prefix, command) in webCommands)
+        {
+            router.Register(new CommandDescriptor
+            {
+                Prefix = prefix,
+                Description = $"{command.DisplayName} 搜索",
+                Hint = $"使用 {command.DisplayName} 搜索",
+                Kind = CommandKind.WebSearch,
+                WebSearch = command,
+            });
+        }
     }
 
     private void AttachTerminationHandlers()
