@@ -68,6 +68,10 @@ public partial class App : System.Windows.Application
         {
             _userConfig.Hotkey.Gesture = "Alt+Space";
         }
+        if (_userConfig.Search.MaxResults < 200)
+        {
+            _userConfig.Search.MaxResults = 200;
+        }
         AppLogger.Info($"配置加载完成，Sources={string.Join(',', _userConfig.Search.Sources)}");
 
         var historyStore = new HistoryStore(configPaths);

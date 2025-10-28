@@ -37,7 +37,7 @@ internal sealed class UserConfig
 
     internal sealed class SearchOptions
     {
-        public int MaxResults { get; set; } = 50;
+        public int MaxResults { get; set; } = 200;
 
         public IReadOnlyList<string> Sources { get; set; } = new List<string> { "Local", "Everything" };
 

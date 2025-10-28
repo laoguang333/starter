@@ -47,6 +47,7 @@ internal sealed class SearchHub
         };
 
         var aggregated = new List<SearchEntry>();
+        // TODO: 支持分页/懒加载，按来源增量获取结果而非每次全量刷新。
         foreach (var source in SelectSources(route))
         {
             var entries = await source.SearchAsync(request).ConfigureAwait(false);
