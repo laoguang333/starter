@@ -1,0 +1,10 @@
+root = true
+
+[*]
+end_of_line = lf
+insert_final_newline = true
+charset = utf-8
+
+# C# 与 XAML 也遵循上面的行尾
+[*.{cs,xaml,csproj,sln,props,targets,json,xml,md}]
+end_of_line = lf
