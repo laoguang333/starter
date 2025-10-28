@@ -1,0 +1,36 @@
+# Build artifacts
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.ide
+
+# NuGet packages
+packages/
+*.nupkg
+*.snupkg
+
+# ReSharper
+_ReSharper*/
+*.DotSettings.user
+
+# Rider and Visual Studio cache
+*.idea/
+*.cache
+
+# VS Code settings
+.vscode/
+
+# OS generated files
+Thumbs.db
+Desktop.ini
+.DS_Store
+launcher/obj/Debug/
